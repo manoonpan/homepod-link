@@ -32,6 +32,32 @@ def test_disable_when_not_enabled_is_harmless(value_name):
     assert not autostart.is_enabled(value_name)
 
 
+@pytest.fixture
+def missing_run_key(monkeypatch):
+    """Point the module at a Run key that does not exist yet, like a brand-new Windows profile."""
+    import winreg
+
+    subkey = rf"Software\HomePodLinkTest-{uuid.uuid4().hex}\Run"
+    monkeypatch.setattr(autostart, "RUN_KEY", subkey)
+    yield subkey
+    for path in (subkey, subkey.rsplit("\\", 1)[0]):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+        except OSError:
+            pass
+
+
+def test_works_on_a_fresh_profile_without_a_run_key(missing_run_key):
+    autostart.set_enabled(False)  # nothing to turn off, must not raise
+    assert not autostart.is_enabled()
+
+    autostart.set_enabled(True, command='"C:\\fake\\HomePodLink.exe"')  # creates the key
+    assert autostart.is_enabled()
+
+    autostart.set_enabled(False)
+    assert not autostart.is_enabled()
+
+
 def test_launch_command_runs_the_tray_module_without_a_console():
     command = autostart.launch_command()
 

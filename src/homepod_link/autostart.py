@@ -32,11 +32,18 @@ def is_enabled(name: str = VALUE_NAME) -> bool:
 def set_enabled(enabled: bool, name: str = VALUE_NAME, command: str | None = None) -> None:
     import winreg
 
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
-        if enabled:
-            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, command or launch_command())
-        else:
+    if not enabled:
+        try:
+            key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE)
+        except FileNotFoundError:
+            return  # no Run key at all (fresh profile): nothing to turn off
+        with key:
             try:
                 winreg.DeleteValue(key, name)
             except FileNotFoundError:
                 pass
+        return
+
+    # CreateKeyEx opens the key, or creates it on a fresh Windows profile that has none yet.
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, name, 0, winreg.REG_SZ, command or launch_command())
