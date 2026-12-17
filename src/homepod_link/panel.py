@@ -405,7 +405,7 @@ class ControlPanel:
         self,
         on_action: Callable[[tuple], None],
         on_volume: Callable[[int], None],
-        version: str = "0.2.1",
+        version: str = "0.2.2",
         author: str = "autonuk",
     ) -> None:
         self._on_action = on_action
