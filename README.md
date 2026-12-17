@@ -9,6 +9,16 @@
 
 ส่งเสียงจากคอมพิวเตอร์ Windows ไปออกลำโพง **HomePod** และอุปกรณ์ **AirPlay** ผ่านแผงควบคุมข้างนาฬิกา
 
+## ภาพหน้าจอ (Screenshots)
+
+| Liquid Glass — หน้าหลัก | Liquid Glass — การตั้งค่า |
+| :---: | :---: |
+| ![Liquid Glass Main](docs/screenshots/liquid-glass-main.png) | ![Liquid Glass Settings](docs/screenshots/liquid-glass-settings.png) |
+
+| Win11 Dark — หน้าหลัก | Win11 Dark — การตั้งค่า |
+| :---: | :---: |
+| ![Win11 Dark Main](docs/screenshots/win11-dark-main.png) | ![Win11 Dark Settings](docs/screenshots/win11-dark-settings.png) |
+
 ---
 
 ## ความสามารถหลัก

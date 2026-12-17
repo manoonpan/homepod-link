@@ -9,6 +9,16 @@
 
 Stream Windows PC system audio to **HomePod** and **AirPlay** speakers directly from a lightweight system tray flyout.
 
+## Screenshots
+
+| Liquid Glass — Main | Liquid Glass — Settings |
+| :---: | :---: |
+| ![Liquid Glass Main](docs/screenshots/liquid-glass-main.png) | ![Liquid Glass Settings](docs/screenshots/liquid-glass-settings.png) |
+
+| Win11 Dark — Main | Win11 Dark — Settings |
+| :---: | :---: |
+| ![Win11 Dark Main](docs/screenshots/win11-dark-main.png) | ![Win11 Dark Settings](docs/screenshots/win11-dark-settings.png) |
+
 ---
 
 ## Features

@@ -9,6 +9,16 @@
 
 将 Windows 电脑的系统音频通过 **AirPlay** 发送到 **HomePod** 或其他 AirPlay 扬声器，支持轻量化系统托盘控制面板。
 
+## 界面预览 (Screenshots)
+
+| Liquid Glass — 主界面 | Liquid Glass — 更多设置 |
+| :---: | :---: |
+| ![Liquid Glass Main](docs/screenshots/liquid-glass-main.png) | ![Liquid Glass Settings](docs/screenshots/liquid-glass-settings.png) |
+
+| Win11 Dark — 主界面 | Win11 Dark — 更多设置 |
+| :---: | :---: |
+| ![Win11 Dark Main](docs/screenshots/win11-dark-main.png) | ![Win11 Dark Settings](docs/screenshots/win11-dark-settings.png) |
+
 ---
 
 ## 主要功能
