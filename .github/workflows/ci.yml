@@ -24,4 +24,12 @@ jobs:
 
       - name: Run pytest
         shell: pwsh
-        run: .\.venv\Scripts\python.exe -m pytest -v
+        run: |
+          .\.venv\Scripts\python.exe -m pytest -q --tb=short -p no:cacheprovider 2>&1 | Tee-Object -FilePath pytest.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            # Surface the failure summary as an annotation so it is visible without logging in.
+            $tail = (Get-Content pytest.log -Tail 40) -join "%0A"
+            Write-Host "::error title=pytest failed (exit $code)::$tail"
+          }
+          exit $code
