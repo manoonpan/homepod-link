@@ -1,6 +1,6 @@
 # HomePod Link
 
-> [English](README.md) | [ภาษาไทย](README.th.md) | **中文**
+> [ภาษาไทย](README.md) | [English](README.en.md) | **中文**
 
 [![Latest Release](https://img.shields.io/github/v/release/manoonpan/homepod-link?label=Download&color=blue)](https://github.com/manoonpan/homepod-link/releases/latest)
 [![CI](https://github.com/manoonpan/homepod-link/actions/workflows/ci.yml/badge.svg)](https://github.com/manoonpan/homepod-link/actions/workflows/ci.yml)

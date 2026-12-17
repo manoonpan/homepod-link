@@ -1,42 +1,42 @@
 # HomePod Link
 
-> **English** | [ภาษาไทย](README.th.md) | [中文](README.zh.md)
+> **ภาษาไทย** | [English](README.en.md) | [中文](README.zh.md)
 
 [![Latest Release](https://img.shields.io/github/v/release/manoonpan/homepod-link?label=Download&color=blue)](https://github.com/manoonpan/homepod-link/releases/latest)
 [![CI](https://github.com/manoonpan/homepod-link/actions/workflows/ci.yml/badge.svg)](https://github.com/manoonpan/homepod-link/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6)
 
-Stream Windows PC system audio to **HomePod** and **AirPlay** speakers directly from a lightweight system tray flyout.
+ส่งเสียงจากคอมพิวเตอร์ Windows ไปออกลำโพง **HomePod** และอุปกรณ์ **AirPlay** ผ่านแผงควบคุมข้างนาฬิกา
 
 ---
 
-## Features
+## ความสามารถหลัก
 
-- **Modern System Tray Flyout** — Left-click the AirPlay tray icon to open the control panel (classic right-click menu is also available as a fallback).
-- **2 Switchable Themes** — **Liquid Glass** (frosted translucent rounded flyout with drag-to-adjust capsule speaker sliders) and **Win11 Dark**.
-- **Low-Latency Mode** — Switch between `~150 ms`, `~400 ms`, and `2s (Default)` on the fly for smoother video playback.
-- **Auto Mute PC Speakers** — Automatically mutes your PC speakers while streaming and restores them on disconnect.
-- **3 Languages** — Built-in switcher for **English**, **ภาษาไทย**, and **中文**.
-- **Adaptive Taskbar Icon** — Crisp AirPlay icon that automatically adapts to Windows Dark and Light taskbars, with a live status dot.
-- **Auto-Reconnect & One-Click Updates** — Reconnects automatically if the stream drops, and notifies you when a new GitHub Release is available.
-- **CLI Included** — Command-line tool (`homepod.exe`) for scanning, test tones, playing audio files, and live streaming.
+- **แผงควบคุมแบบ Flyout ข้างนาฬิกา** — คลิกซ้ายที่ไอคอน AirPlay เพื่อเปิด/ปิดแผงควบคุม (เมนูคลิกขวาแบบดั้งเดิมยังใช้งานได้ครบ)
+- **สลับได้ 2 ธีม** — **Liquid Glass** (กระจกฝ้าขอบโค้งโปร่งแสง ลากปรับเสียงบนแถบชื่อลำโพงได้เลย) และ **Win11 Dark**
+- **โหมดลดความหน่วง (Latency Mode)** — สลับระหว่าง `~150 ms`, `~400 ms`, และ `2s (ปกติ)` ได้ทันทีเพื่อดูวิดีโอลื่นขึ้น
+- **ปิดเสียงลำโพงคอมอัตโนมัติ** — ปิดเสียงลำโพง PC ระหว่างส่งเสียงไป HomePod และคืนเสียงให้เองเมื่อตัดการเชื่อมต่อ
+- **รองรับ 3 ภาษา** — สลับได้ทันทีระหว่าง **ไทย**, **English**, และ **中文**
+- **ไอคอนปรับสีตาม Taskbar อัตโนมัติ** — ไอคอน AirPlay เปลี่ยนสีขาว/เข้มตาม Windows Dark และ Light Mode พร้อมจุดสีบอกสถานะ
+- **ต่อใหม่อัตโนมัติ & แจ้งเตือนอัปเดต** — ต่อใหม่เองทุก 3 วินาทีเมื่อสัญญาณหลุด และมีปุ่มแจ้งเตือนอัปเดตในคลิกเดียวจาก GitHub Releases
+- **มีเครื่องมือบรรทัดคำสั่ง (CLI)** — `homepod.exe` สำหรับสแกน, ทดสอบเสียง, เล่นไฟล์เพลง, และสตรีมเสียงสด
 
 ---
 
-## Installation
+## การติดตั้ง
 
-### Option 1: Windows Installer (Recommended)
+### แบบที่ 1: ตัวติดตั้ง setup.exe (แนะนำ)
 
-Download **`HomePodLink-Setup-<version>.exe`** from [GitHub Releases](https://github.com/manoonpan/homepod-link/releases/latest) and run it. No Python required.
+ดาวน์โหลดไฟล์ **`HomePodLink-Setup-<version>.exe`** จากหน้า [GitHub Releases](https://github.com/manoonpan/homepod-link/releases/latest) แล้วดับเบิลคลิกติดตั้ง เครื่องไม่ต้องมี Python
 
-- Installs per-user (no admin rights required) to `%LOCALAPPDATA%\Programs\HomePod Link`.
-- **Windows SmartScreen:** Because the installer is not code-signed yet, click **More info → Run anyway** if prompted.
-- **Windows Firewall:** Click **Allow** (at least on Private networks) on first connection.
-- **Upgrading:** Just run the newer installer directly over the existing version, or click the **`↑ vX.Y.Z`** update button inside the app.
-- **Uninstall:** Windows Settings → Apps → **HomePod Link**. User settings live in `%USERPROFILE%\.homepod-link\`.
+- ติดตั้งให้ผู้ใช้คนเดียว ไม่ต้องใช้สิทธิ์ Admin ลงที่ `%LOCALAPPDATA%\Programs\HomePod Link`
+- **Windows SmartScreen:** ตัวติดตั้งยังไม่ได้ลงลายเซ็นดิจิทัล หากขึ้นแจ้งเตือนให้กด **More info → Run anyway**
+- **Windows Firewall:** ครั้งแรกที่เชื่อมต่อหากถามสิทธิ์ ให้กด **อนุญาต (Allow)** อย่างน้อยเครือข่ายส่วนตัว
+- **อัปเดตเวอร์ชัน:** กดปุ่ม **`↑ vX.Y.Z`** ในแอปเพื่ออัปเดตอัตโนมัติ หรือรัน `setup.exe` ตัวใหม่ทับได้เลย
+- **ถอนการติดตั้ง:** Settings → Apps → **HomePod Link** (ไฟล์ตั้งค่าและ log อยู่ที่ `%USERPROFILE%\.homepod-link\`)
 
-### Option 2: From Source (Developers)
+### แบบที่ 2: จากซอร์สโค้ด (สำหรับนักพัฒนา)
 
 ```powershell
 python -m venv .venv
@@ -46,54 +46,54 @@ python -m venv .venv
 
 ---
 
-## Usage
+## การใช้งาน
 
-### System Tray App
+### แอป Tray
 
-- **Left-click** the AirPlay icon next to the clock to open/close the flyout panel:
-  - Click a speaker (or `○` / `✓`) to connect or disconnect.
-  - Drag across the active speaker capsule (or scroll the mouse wheel) to adjust volume.
-  - Switch **Latency Mode** (`~150 ms` / `~400 ms` / `2s`) anytime.
-  - Quick toggles: **Mute PC**, **Auto-Connect**, **Run at Login**.
-  - Click **`⚙`** for **Theme**, **Language**, **Show all AirPlay devices**, **Test tone**, **Open log folder**, and **Check updates**.
-- **Right-click** the tray icon for the classic context menu.
+- **คลิกซ้ายที่ไอคอน AirPlay ข้างนาฬิกา** เพื่อเปิด/ปิดแผงควบคุม:
+  - กดชื่อลำโพง (หรือวงกลม `○` / `✓`) เพื่อเชื่อมต่อหรือตัดการเชื่อมต่อ พร้อมแสดง IP และรุ่นลำโพง
+  - ลากซ้าย-ขวาบนแถบชื่อลำโพงที่กำลังเล่น (หรือหมุนลูกกลิ้งเมาส์) เพื่อปรับระดับเสียง
+  - สลับ **ความหน่วง (`~150 ms` / `~400 ms` / `2s (ปกติ)`)** ขณะสตรีมได้ทันที
+  - ปุ่มลัดพร้อมไอคอน: **ปิดเสียงคอม**, **เชื่อมอัตโนมัติ**, **เปิดพร้อมเครื่อง**
+  - กด **`⚙`** เพื่อสลับ **ธีม**, **ภาษา**, **แสดงอุปกรณ์ AirPlay ทั้งหมด**, **ทดสอบเสียง (Tone)**, **เปิดโฟลเดอร์ Log**, และ **เช็กอัปเดต**
+- **คลิกขวา** เพื่อเปิดเมนูแบบดั้งเดิม
 
-### Command Line (`homepod.exe`)
-
-```powershell
-homepod scan                 # Find HomePods on the local network
-homepod tone                 # Play a 2-second test tone
-homepod play song.mp3        # Play a WAV/MP3/FLAC/OGG file
-homepod live                 # Stream PC system audio (Ctrl+C to stop)
-```
-
-Global options (placed **before** the subcommand, e.g. `homepod --timeout 5 scan`): `--name "Living Room"` (or IP), `--timeout 5`, `--all`.
-Playback options (`tone` / `play` / `live`): `--volume 0-100`.
-
----
-
-## Requirements & Notes
-
-- **HomePod setup:** In the Apple Home app, set *"Allow Speaker & TV Access"* to **"Everyone"** or **"Anyone On the Same Network"**.
-- **Mac (AirPlay Receiver):** Enable *System Settings → General → AirDrop & Handoff → AirPlay Receiver*, set *"Allow AirPlay for"* to **"Anyone on the same network"**, and disable password requirement.
-- **Latency:** Default `2s` uses standard AirPlay buffering; `~150 ms` and `~400 ms` reduce latency for videos (stability depends on Wi-Fi quality).
-- **Single-speaker & one-way audio:** Streams to one AirPlay receiver at a time; HomePod's built-in microphone cannot be used as a Windows microphone (Apple AirPlay protocol limitation).
-- **6.7-hour stream cap:** The tray app automatically reconnects when a stream session reaches ~6.7 hours.
-
----
-
-## Building the Installer & Running Tests
-
-Requires the dev `.venv` and Inno Setup 6 (`winget install JRSoftware.InnoSetup`):
+### บรรทัดคำสั่ง (`homepod.exe`)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest             # Offline unit tests
-.\.venv\Scripts\python.exe -m pytest --homepod   # Includes live HomePod tests
-.\packaging\build.ps1                            # Builds packaging\dist\HomePodLink-Setup-<version>.exe
+homepod scan                 # ค้นหา HomePod ในวงแลน
+homepod tone                 # เล่นเสียงทดสอบ 2 วินาที
+homepod play song.mp3        # เล่นไฟล์ WAV/MP3/FLAC/OGG
+homepod live                 # ส่งเสียงทั้งเครื่อง (กด Ctrl+C เพื่อหยุด)
 ```
 
-See [GitHub Releases](https://github.com/manoonpan/homepod-link/releases) for release history and changelogs.
+ตัวเลือกร่วม (ใส่**ก่อน**ชื่อคำสั่ง เช่น `homepod --timeout 5 scan`): `--name "Living Room"` (หรือใส่ IP), `--timeout 5`, `--all`
+ตัวเลือกเสียง (`tone` / `play` / `live`): `--volume 0-100`
 
 ---
 
-Developed by **[autonuk](https://github.com/manoonpan)** · [MIT License](LICENSE)
+## ข้อกำหนดและข้อจำกัด
+
+- **ตั้งค่า HomePod:** ในแอป Home ให้ตั้ง *"อนุญาตการเข้าถึงลำโพง"* เป็น **"ทุกคนในเครือข่ายเดียวกัน"**
+- **เชื่อมต่อไป Mac:** เปิด *System Settings → General → AirDrop & Handoff → AirPlay Receiver* และตั้งเป็น **"Anyone on the same network"** โดยปิดรหัสผ่าน
+- **ความหน่วงเสียง:** ค่าเริ่มต้น `2s (ปกติ)` เป็นความหน่วงมาตรฐานของ AirPlay; โหมด `~150 ms` และ `~400 ms` ช่วยลดดีเลย์เวลาดูวิดีโอ (ความนิ่งขึ้นอยู่กับสัญญาณ Wi-Fi)
+- **ส่งเสียงทางเดียวทีละ 1 อุปกรณ์:** ยังไม่รองรับ Multi-Room / Stereo Pair และไม่สามารถใช้ไมโครโฟนของ HomePod เป็นไมค์ให้ Windows ได้ (ข้อจำกัดของโปรโตคอล Apple AirPlay)
+- **รอบสตรีมสูงสุด ~6.7 ชั่วโมง:** แอป tray จะต่อใหม่ให้อัตโนมัติเมื่อครบรอบ
+
+---
+
+## การสร้างตัวติดตั้งและการทดสอบ
+
+ต้องมี `.venv` และ Inno Setup 6 (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest             # เทสต์ออฟไลน์ ไม่ต้องมี HomePod
+.\.venv\Scripts\python.exe -m pytest --homepod   # รวมเทสต์กับ HomePod จริง
+.\packaging\build.ps1                            # สร้าง packaging\dist\HomePodLink-Setup-<version>.exe
+```
+
+ดูประวัติเวอร์ชันและการเปลี่ยนแปลงได้ที่ [GitHub Releases](https://github.com/manoonpan/homepod-link/releases)
+
+---
+
+พัฒนาโดย **[autonuk](https://github.com/manoonpan)** · [MIT License](LICENSE)
