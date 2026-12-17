@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "homepod-link"
+version = "0.2.0"
+description = "Send audio from a Windows PC to a HomePod over AirPlay"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "autonuk" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pyatv>=0.16",
+    # pyatv 0.18 calls the srptools 1.x API; with 2.0 pairing fails with
+    # "Failed to set up remote control channel".
+    "srptools<2",
+    "pystray>=0.19",
+    "pillow>=10",
+    "pycaw>=20240210",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "numpy>=1.26"]
+build = ["pyinstaller>=6"]
+
+[project.urls]
+Homepage = "https://github.com/manoonpan/homepod-link"
+Repository = "https://github.com/manoonpan/homepod-link"
+Issues = "https://github.com/manoonpan/homepod-link/issues"
+
+[project.scripts]
+homepod = "homepod_link.cli:main"
+
+[project.gui-scripts]
+homepod-tray = "homepod_link.tray:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "homepod: needs a real HomePod on the network and plays sound (enable with --homepod)",
+]
