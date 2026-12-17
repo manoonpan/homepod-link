@@ -7,8 +7,10 @@ from dataclasses import replace
 from importlib.metadata import PackageNotFoundError, version as pkg_version
 import logging
 import os
+from pathlib import Path
 import sys
 import threading
+import webbrowser
 from logging.handlers import RotatingFileHandler
 from typing import Any, Callable, Iterable
 
@@ -21,13 +23,14 @@ from .panel import ControlPanel
 from .panel_model import PanelModel, build_panel_model
 from .pcmute import PcMute
 from .settings import app_dir, load_settings, save_settings
+from .updater import UpdateInfo, check_for_update, download_installer, launch_installer
 from .volume_popup import VolumePopup, VolumeSender
 
 APP_NAME = "HomePod Link"
 try:
     APP_VERSION = pkg_version("homepod-link")
 except PackageNotFoundError:
-    APP_VERSION = "0.2.0"
+    APP_VERSION = "0.2.1"
 _LOGGER = logging.getLogger(__name__)
 
 ICON_COLORS = {
@@ -122,6 +125,19 @@ def already_running() -> bool:
     return ctypes.get_last_error() == 183  # ERROR_ALREADY_EXISTS
 
 
+def release_instance_lock() -> None:
+    """Release the single-instance mutex so an updated installer can proceed."""
+    handle = getattr(already_running, "handle", None)
+    if handle:
+        try:
+            import ctypes
+
+            ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle(handle)
+            already_running.handle = None
+        except Exception:
+            pass
+
+
 def to_pystray_menu(items: Iterable[Item], run: Callable[[tuple], None]) -> Any:
     """Turn the menu model into a pystray menu; ``run`` receives the chosen action."""
     import pystray
@@ -180,6 +196,8 @@ class TrayApp:
         self.panel = ControlPanel(on_action=self._do, on_volume=self._volume_sender.request, version=APP_VERSION)
         self._quitting = False
         self._stop_theme_watch = threading.Event()
+        self._update_info: UpdateInfo | None = None
+        self._update_status: str = ""
         self._autostart = autostart.is_enabled()
         self._shown_phase = self.controller.state.phase
         self._shown_light = _is_light_taskbar()
@@ -193,7 +211,13 @@ class TrayApp:
     # --- menu & panel ----------------------------------------------------
 
     def _panel_model(self) -> PanelModel:
-        return build_panel_model(self.controller.state, self.settings, self._autostart)
+        return build_panel_model(
+            self.controller.state,
+            self.settings,
+            self._autostart,
+            update_version=self._update_info.version if self._update_info else None,
+            update_status=self._update_status,
+        )
 
     def _menu(self) -> Any:
         model = with_panel_default(
@@ -223,6 +247,53 @@ class TrayApp:
                     self.icon.icon = make_icon(self._shown_phase, light_taskbar=light)
             except Exception:
                 _LOGGER.exception("could not update tray icon for taskbar theme")
+
+    def _check_update_async(self, *, manual: bool = False, delay: float = 0.0) -> None:
+        def worker() -> None:
+            if delay > 0 and self._stop_theme_watch.wait(delay):
+                return
+            if manual:
+                self._update_status = "checking"
+                self.panel.update(self._panel_model())
+            try:
+                info = check_for_update(APP_VERSION)
+                if info is not None:
+                    self._update_info = info
+                    self._update_status = ""
+                    _LOGGER.info("update available: %s", info.tag)
+                else:
+                    self._update_info = None
+                    self._update_status = "up_to_date" if manual else ""
+            except Exception:
+                _LOGGER.debug("update check failed", exc_info=True)
+                if manual:
+                    self._update_status = "failed"
+            self.panel.update(self._panel_model())
+
+        threading.Thread(target=worker, name="update-check", daemon=True).start()
+
+    def _install_update_async(self) -> None:
+        info = self._update_info
+        if info is None or self._update_status == "downloading":
+            return
+
+        def worker() -> None:
+            if not info.installer_url:
+                webbrowser.open(info.release_url)
+                return
+            self._update_status = "downloading"
+            self.panel.update(self._panel_model())
+            try:
+                installer_path = download_installer(info)
+            except Exception:
+                _LOGGER.exception("could not download installer; opening release page instead")
+                self._update_status = ""
+                self.panel.update(self._panel_model())
+                webbrowser.open(info.release_url)
+                return
+            self.quit(launch_after=installer_path)
+
+        threading.Thread(target=worker, name="update-download", daemon=True).start()
 
     def _on_change(self, state: State) -> None:  # called on the engine thread
         try:
@@ -259,6 +330,10 @@ class TrayApp:
             self.engine.submit(controller.set_language(*args)).add_done_callback(lambda _: self._refresh())
         elif kind == "theme":
             self.engine.submit(controller.set_theme(*args)).add_done_callback(lambda _: self._refresh())
+        elif kind == "check_update":
+            self._check_update_async(manual=True)
+        elif kind == "install_update":
+            self._install_update_async()
         elif kind == "play_tone":
             self.engine.submit(controller.play_tone()).add_done_callback(lambda _: self._refresh())
         elif kind == "open_logs":
@@ -279,7 +354,7 @@ class TrayApp:
             self.panel.hide()
             threading.Thread(target=self.quit, name="homepod-quit", daemon=True).start()
 
-    def quit(self) -> None:
+    def quit(self, launch_after: Path | None = None) -> None:
         if self._quitting:
             return
         self._quitting = True
@@ -289,6 +364,12 @@ class TrayApp:
         except Exception:
             _LOGGER.exception("shutdown did not finish cleanly")
         self._unmute_at_exit()
+        release_instance_lock()
+        if launch_after is not None:
+            try:
+                launch_installer(launch_after)
+            except Exception:
+                _LOGGER.exception("could not launch downloaded installer")
         for stop_fn in (self.engine.stop, self.panel.stop, self.popup.stop, self.icon.stop):
             try:
                 stop_fn()
@@ -306,6 +387,7 @@ class TrayApp:
         self.engine.start()
         self.engine.submit(self.controller.startup())
         threading.Thread(target=self._watch_taskbar_theme, name="taskbar-theme", daemon=True).start()
+        self._check_update_async(manual=False, delay=5.0)
         self.icon.run()
 
 

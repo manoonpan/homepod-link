@@ -405,7 +405,7 @@ class ControlPanel:
         self,
         on_action: Callable[[tuple], None],
         on_volume: Callable[[int], None],
-        version: str = "0.2.0",
+        version: str = "0.2.1",
         author: str = "autonuk",
     ) -> None:
         self._on_action = on_action
@@ -1279,6 +1279,42 @@ class ControlPanel:
             logs_btn.bind("<Button-1>", lambda _e: fire(("open_logs",)))
             _bind_hover(logs_btn, p.bg_tile_off, p.bg_tile_off_hover)
 
+            # Row: Check / Install Update
+            upd_row = tk.Frame(wrap, bg=p.bg_window)
+            upd_row.pack(fill="x", pady=(px(7), 0))
+            if model.update_status == "downloading" and model.update_version:
+                upd_text = t("downloading_update", lang, version=model.update_version)
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_card, p.bg_card, p.fg_muted, None
+            elif model.update_status == "checking":
+                upd_text = t("checking_update", lang)
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_card, p.bg_card, p.fg_muted, None
+            elif model.update_version:
+                upd_text = t("update_available", lang, version=model.update_version)
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_accent, p.bg_accent_hover, p.fg_on_accent, ("install_update",)
+            elif model.update_status == "up_to_date":
+                upd_text = f"✓ {t('up_to_date', lang)}"
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_tile_off, p.bg_tile_off_hover, p.fg_muted, ("check_update",)
+            elif model.update_status == "failed":
+                upd_text = t("update_failed", lang)
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_tile_off, p.bg_tile_off_hover, "#fbbf24", ("check_update",)
+            else:
+                upd_text = t("check_update", lang)
+                upd_bg, upd_hover, upd_fg, upd_act = p.bg_tile_off, p.bg_tile_off_hover, p.fg_primary, ("check_update",)
+
+            upd_btn = tk.Label(
+                upd_row,
+                text=upd_text,
+                bg=upd_bg,
+                fg=upd_fg,
+                font=font_bold,
+                pady=px(6),
+                cursor="hand2" if upd_act else "arrow",
+            )
+            upd_btn.pack(fill="x")
+            if upd_act is not None:
+                upd_btn.bind("<Button-1>", lambda _e, act=upd_act: fire(act))
+                _bind_hover(upd_btn, upd_bg, upd_hover)
+
             if self._author:
                 tk.Label(
                     wrap,
@@ -1286,7 +1322,7 @@ class ControlPanel:
                     bg=p.bg_window,
                     fg=p.fg_dim,
                     font=font_small,
-                ).pack(pady=(px(8), 0))
+                ).pack(pady=(px(6), 0))
 
         def apply_chrome_theme(p: ThemePalette, lang: str) -> None:
             font_title, _fb, _fbd, font_small = fonts_for(lang)
@@ -1364,9 +1400,36 @@ class ControlPanel:
             dot_color = STATUS_COLORS.get(model.status_phase, STATUS_IDLE)
             status_dot.configure(fg=dot_color)
             footer_msg = model.status_text
-            if model.error and model.status_phase != STREAMING:
+            if model.update_status == "downloading" and model.update_version:
+                footer_msg = t("downloading_update", model.language, version=model.update_version)
+            elif model.error and model.status_phase != STREAMING:
                 footer_msg = f"{footer_msg} ({model.error})"
             status_lbl.configure(text=footer_msg)
+
+            # Footer right: clickable update badge when a newer version is available
+            ver_lbl.unbind("<Button-1>")
+            ver_lbl.unbind("<Enter>")
+            ver_lbl.unbind("<Leave>")
+            if model.update_version and model.update_status != "downloading":
+                ver_lbl.configure(
+                    text=t("update_badge", model.language, version=model.update_version),
+                    bg=p.bg_accent,
+                    fg=p.fg_on_accent,
+                    padx=px(7),
+                    pady=px(1),
+                    cursor="hand2",
+                )
+                ver_lbl.bind("<Button-1>", lambda _e: fire(("install_update",)))
+                _bind_hover(ver_lbl, p.bg_accent, p.bg_accent_hover)
+            else:
+                ver_lbl.configure(
+                    text=f"v{self._version}",
+                    bg=p.bg_window,
+                    fg=p.fg_dim,
+                    padx=0,
+                    pady=0,
+                    cursor="arrow",
+                )
 
         def hide(_event: Any = None) -> None:
             root.withdraw()

@@ -92,6 +92,8 @@ class PanelModel:
     status_phase: str
     status_text: str
     error: str
+    update_version: str | None = None
+    update_status: str = ""
 
 
 class MuteMemory:
@@ -113,7 +115,14 @@ class MuteMemory:
         return 0
 
 
-def build_panel_model(state: State, settings: Settings, autostart: bool) -> PanelModel:
+def build_panel_model(
+    state: State,
+    settings: Settings,
+    autostart: bool,
+    *,
+    update_version: str | None = None,
+    update_status: str = "",
+) -> PanelModel:
     lang = normalize_language(settings.language)
     cards: list[SpeakerCard] = []
     for speaker in state.speakers:
@@ -220,4 +229,6 @@ def build_panel_model(state: State, settings: Settings, autostart: bool) -> Pane
         status_phase=phase,
         status_text=status_text(state, lang),
         error=state.error,
+        update_version=update_version,
+        update_status=update_status,
     )
