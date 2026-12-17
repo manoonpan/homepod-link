@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -91,8 +92,13 @@ def check_for_update(
             "User-Agent": f"homepod-link/{current_version}",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        if err.code == 404:
+            return None
+        raise
     return parse_release(data, current_version)
 
 

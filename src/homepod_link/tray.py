@@ -27,6 +27,7 @@ from .updater import UpdateInfo, check_for_update, download_installer, launch_in
 from .volume_popup import VolumePopup, VolumeSender
 
 APP_NAME = "HomePod Link"
+UPDATE_CHECK_INTERVAL = 6 * 3600  # re-check GitHub Releases every 6 hours
 try:
     APP_VERSION = pkg_version("homepod-link")
 except PackageNotFoundError:
@@ -248,6 +249,23 @@ class TrayApp:
             except Exception:
                 _LOGGER.exception("could not update tray icon for taskbar theme")
 
+    def _watch_updates(self) -> None:
+        """Check GitHub Releases shortly after startup, then every 6 hours."""
+        if self._stop_theme_watch.wait(5.0):
+            return
+        while True:
+            try:
+                info = check_for_update(APP_VERSION)
+                if info is not None and (self._update_info is None or info.version != self._update_info.version):
+                    self._update_info = info
+                    self._update_status = ""
+                    _LOGGER.info("update available: %s", info.tag)
+                    self.panel.update(self._panel_model())
+            except Exception:
+                _LOGGER.debug("periodic update check failed", exc_info=True)
+            if self._stop_theme_watch.wait(UPDATE_CHECK_INTERVAL):
+                return
+
     def _check_update_async(self, *, manual: bool = False, delay: float = 0.0) -> None:
         def worker() -> None:
             if delay > 0 and self._stop_theme_watch.wait(delay):
@@ -387,7 +405,7 @@ class TrayApp:
         self.engine.start()
         self.engine.submit(self.controller.startup())
         threading.Thread(target=self._watch_taskbar_theme, name="taskbar-theme", daemon=True).start()
-        self._check_update_async(manual=False, delay=5.0)
+        threading.Thread(target=self._watch_updates, name="update-watch", daemon=True).start()
         self.icon.run()
 
 
