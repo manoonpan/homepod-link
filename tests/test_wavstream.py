@@ -82,6 +82,22 @@ def test_overflow_drops_oldest_whole_frames():
     assert pipe.read(-1) == frames[8:]
 
 
+def test_pipe_reports_drops_peak_backlog_and_limit_in_milliseconds():
+    pipe = PcmPipe(samplerate=1000, channels=2, sample_bytes=2, max_seconds=0.1)  # 4000 bytes/s, holds 400
+    pipe.read(44)
+
+    pipe.write(bytes(200))  # 50 ms waiting, nothing lost
+    assert (pipe.dropped_bytes, pipe.dropped_events) == (0, 0)
+
+    pipe.write(bytes(400))  # 150 ms would be waiting: 50 ms has to go
+    pipe.write(bytes(40))  # and a little more, in a second event
+
+    assert pipe.max_ms == 100
+    assert pipe.bytes_to_ms(pipe.dropped_bytes) == 60
+    assert pipe.dropped_events == 2
+    assert pipe.bytes_to_ms(pipe.peak_bytes) == 150
+
+
 def test_fill_silence_returns_zeros_at_real_time_pace_instead_of_blocking():
     pipe = PcmPipe(fill_silence=True)
     pipe.read(44)

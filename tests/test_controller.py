@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 import pytest
 
@@ -381,3 +382,43 @@ async def test_startup_stops_waiting_if_the_user_connects_first():
 
     assert home.controller.state.active_id == "K1"
     await home.controller.shutdown()
+
+
+async def test_dropped_audio_is_logged_while_streaming_and_summarised_at_the_end(caplog):
+    caplog.set_level(logging.INFO, logger="homepod_link.controller")
+    home = Home(settings=Settings(latency_mode="low"), drop_log_seconds=0.01)  # "low" holds only 60 ms
+    try:
+        await home.controller.scan()
+        await home.controller.connect("L1")
+        await home.until_phase(STREAMING)
+
+        home.captures[0].pipe.write(bytes(44100 * 4))  # one second at once: far more than the pipe holds
+        await home.until(lambda: any("audio dropped" in record.getMessage() for record in caplog.records))
+
+        warning = next(r for r in caplog.records if "audio dropped" in r.getMessage())
+        assert warning.levelno == logging.WARNING
+        assert "latency mode=low" in warning.getMessage()
+
+        await home.controller.disconnect()
+    finally:
+        await home.controller.shutdown()
+
+    summary = next(r for r in caplog.records if "ended: dropped" in r.getMessage())
+    assert summary.levelno == logging.INFO
+    assert "Living Room" in summary.getMessage() and "latency mode=low" in summary.getMessage()
+
+
+async def test_nothing_is_logged_as_dropped_when_no_audio_is_lost(caplog):
+    caplog.set_level(logging.INFO, logger="homepod_link.controller")
+    home = Home(drop_log_seconds=0.01)
+    try:
+        await home.controller.scan()
+        await home.controller.connect("L1")
+        await home.until_phase(STREAMING)
+        await asyncio.sleep(0.05)
+        await home.controller.disconnect()
+    finally:
+        await home.controller.shutdown()
+
+    assert not any("audio dropped" in record.getMessage() for record in caplog.records)
+    assert any("ended: dropped 0 ms in 0 events" in record.getMessage() for record in caplog.records)

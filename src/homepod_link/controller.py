@@ -56,6 +56,7 @@ class Controller:
         poll_seconds: float = 0.25,
         startup_wait: float = 120.0,
         startup_retry: float = 5.0,
+        drop_log_seconds: float = 1.0,
     ) -> None:
         self.settings = settings
         self.state = State()
@@ -70,6 +71,7 @@ class Controller:
         self._poll_seconds = poll_seconds
         self._startup_wait = startup_wait
         self._startup_retry = startup_retry
+        self._drop_log_seconds = drop_log_seconds
         self._task: asyncio.Task | None = None
         self._player: Any = None
 
@@ -252,6 +254,7 @@ class Controller:
         capture = self._capture_factory(pipe)
         capture.start()
         watcher = None
+        drop_watcher = asyncio.create_task(self._log_drops(pipe, profile.key))
         try:
             with apply_pyatv_latency(profile):
                 async with self._player_factory(speaker) as player:
@@ -260,14 +263,50 @@ class Controller:
                     watcher = asyncio.create_task(self._when_flowing(pipe, player, flow_sec))
                     await player.play_stream(pipe)
         finally:
+            drop_watcher.cancel()
             if watcher is not None:
                 watcher.cancel()
             self._player = None
             capture.stop()
+            self._log_stream_summary(pipe, speaker, profile.key)
             try:
                 self._pc_mute.restore()
             except Exception:
                 _LOGGER.exception("could not unmute the PC")
+
+    async def _log_drops(self, pipe: PcmPipe, mode: str) -> None:
+        """Write a warning to the log whenever audio had to be thrown away (heard as stutter)."""
+        seen_bytes = 0
+        total_ms = 0.0
+        while True:
+            await asyncio.sleep(self._drop_log_seconds)
+            dropped = pipe.dropped_bytes
+            if dropped > seen_bytes:
+                lost_ms = pipe.bytes_to_ms(dropped - seen_bytes)
+                total_ms += lost_ms
+                seen_bytes = dropped
+                _LOGGER.warning(
+                    "audio dropped %.0f ms in the last %.1fs (total %.0f ms in %d events; "
+                    "peak backlog %.0f ms, limit %.0f ms; latency mode=%s)",
+                    lost_ms,
+                    self._drop_log_seconds,
+                    total_ms,
+                    pipe.dropped_events,
+                    pipe.bytes_to_ms(pipe.peak_bytes),
+                    pipe.max_ms,
+                    mode,
+                )
+
+    def _log_stream_summary(self, pipe: PcmPipe, speaker: Speaker, mode: str) -> None:
+        _LOGGER.info(
+            "stream to %s ended: dropped %.0f ms in %d events, peak backlog %.0f ms (limit %.0f ms), latency mode=%s",
+            speaker.name,
+            pipe.bytes_to_ms(pipe.dropped_bytes),
+            pipe.dropped_events,
+            pipe.bytes_to_ms(pipe.peak_bytes),
+            pipe.max_ms,
+            mode,
+        )
 
     async def _when_flowing(self, pipe: PcmPipe, player: Any, flow_seconds: float | None = None) -> None:
         """Report 'streaming' (and mute the PC) once the speaker is really taking audio."""

@@ -65,6 +65,8 @@ class PcmPipe(io.BufferedIOBase):
         self.channels = channels
         self.frame_bytes = channels * sample_bytes
         self.dropped_bytes = 0
+        self.dropped_events = 0  # how many writes had to throw old audio away
+        self.peak_bytes = 0  # most audio ever waiting for the reader at once
         self.bytes_read = 0  # header included; shows whether a reader is consuming
         self._byte_rate = samplerate * self.frame_bytes
         self._fill_silence = fill_silence
@@ -79,6 +81,14 @@ class PcmPipe(io.BufferedIOBase):
     def readable(self) -> bool:
         return True
 
+    @property
+    def max_ms(self) -> float:
+        """How much audio the pipe may hold before it starts dropping, in milliseconds."""
+        return self.bytes_to_ms(self._max_bytes)
+
+    def bytes_to_ms(self, count: int) -> float:
+        return count * 1000.0 / self._byte_rate
+
     def seekable(self) -> bool:
         return False
 
@@ -88,12 +98,14 @@ class PcmPipe(io.BufferedIOBase):
                 return 0
             self._pcm += data
             self._last_supply = time.monotonic()
+            self.peak_bytes = max(self.peak_bytes, len(self._pcm))
             overflow = len(self._pcm) - self._max_bytes
             if overflow > 0:
                 # Drop whole frames only, so the channels never swap.
                 drop = -(-overflow // self.frame_bytes) * self.frame_bytes
                 del self._pcm[:drop]
                 self.dropped_bytes += drop
+                self.dropped_events += 1
             self._cond.notify_all()
         return len(data)
 

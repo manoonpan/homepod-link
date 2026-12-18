@@ -41,8 +41,8 @@ LATENCY_PROFILES: tuple[LatencyProfile, ...] = (
         raop_latency_frames=6615,   # 150 ms @ 44.1 kHz
         latency_min_frames=4410,    # 100 ms
         latency_max_frames=11025,   # 250 ms
-        pipe_max_seconds=0.06,      # 60 ms max backlog
-        silence_wait=0.015,         # 15 ms before filling silence
+        pipe_max_seconds=0.15,      # 150 ms ceiling (above ~80 ms WASAPI burst peak)
+        silence_wait=0.05,          # >= 2.5x WASAPI 20 ms period so live audio never triggers silence
         flow_seconds=0.35,
         direct_pcm=True,
     ),
@@ -52,8 +52,8 @@ LATENCY_PROFILES: tuple[LatencyProfile, ...] = (
         raop_latency_frames=17640,  # 400 ms @ 44.1 kHz
         latency_min_frames=8820,    # 200 ms
         latency_max_frames=26460,   # 600 ms
-        pipe_max_seconds=0.15,
-        silence_wait=0.025,
+        pipe_max_seconds=0.25,
+        silence_wait=0.05,
         flow_seconds=0.6,
         direct_pcm=True,
     ),

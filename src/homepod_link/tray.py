@@ -31,7 +31,7 @@ UPDATE_CHECK_INTERVAL = 6 * 3600  # re-check GitHub Releases every 6 hours
 try:
     APP_VERSION = pkg_version("homepod-link")
 except PackageNotFoundError:
-    APP_VERSION = "0.2.2"
+    APP_VERSION = "0.2.3"
 _LOGGER = logging.getLogger(__name__)
 
 ICON_COLORS = {
