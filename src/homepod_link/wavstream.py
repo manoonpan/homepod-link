@@ -86,8 +86,21 @@ class PcmPipe(io.BufferedIOBase):
         """How much audio the pipe may hold before it starts dropping, in milliseconds."""
         return self.bytes_to_ms(self._max_bytes)
 
+    @property
+    def finished(self) -> bool:
+        return self._finished
+
     def bytes_to_ms(self, count: int) -> float:
         return count * 1000.0 / self._byte_rate
+
+    def flush_buffered(self) -> None:
+        """Discard stale PCM queued before playback started and reset drop counters."""
+        with self._cond:
+            self._pcm.clear()
+            self.dropped_bytes = 0
+            self.dropped_events = 0
+            self.peak_bytes = 0
+            self._last_supply = time.monotonic()
 
     def seekable(self) -> bool:
         return False

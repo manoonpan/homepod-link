@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "homepod-link"
-version = "0.2.3"
+version = "0.2.4"
 description = "Send audio from a Windows PC to a HomePod over AirPlay"
 readme = "README.md"
 license = { text = "MIT" }

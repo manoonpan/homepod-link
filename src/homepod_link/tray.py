@@ -22,6 +22,7 @@ from .menu import SEPARATOR, Item, build_menu, status_text
 from .panel import ControlPanel
 from .panel_model import PanelModel, build_panel_model
 from .pcmute import PcMute
+from .power import PowerWatcher
 from .settings import app_dir, load_settings, save_settings
 from .updater import UpdateInfo, check_for_update, download_installer, launch_installer
 from .volume_popup import VolumePopup, VolumeSender
@@ -31,7 +32,7 @@ UPDATE_CHECK_INTERVAL = 6 * 3600  # re-check GitHub Releases every 6 hours
 try:
     APP_VERSION = pkg_version("homepod-link")
 except PackageNotFoundError:
-    APP_VERSION = "0.2.3"
+    APP_VERSION = "0.2.4"
 _LOGGER = logging.getLogger(__name__)
 
 ICON_COLORS = {
@@ -195,6 +196,10 @@ class TrayApp:
         self._volume_sender = VolumeSender(lambda percent: self.engine.submit(self.controller.set_volume(percent)))
         self.popup = VolumePopup(on_change=self._volume_sender.request)
         self.panel = ControlPanel(on_action=self._do, on_volume=self._volume_sender.request, version=APP_VERSION)
+        self._power = PowerWatcher(
+            on_suspend=lambda: self.engine.submit(self.controller.suspend()),
+            on_resume=lambda: self.engine.submit(self.controller.resume()),
+        )
         self._quitting = False
         self._stop_theme_watch = threading.Event()
         self._update_info: UpdateInfo | None = None
@@ -388,7 +393,7 @@ class TrayApp:
                 launch_installer(launch_after)
             except Exception:
                 _LOGGER.exception("could not launch downloaded installer")
-        for stop_fn in (self.engine.stop, self.panel.stop, self.popup.stop, self.icon.stop):
+        for stop_fn in (self._power.stop, self.engine.stop, self.panel.stop, self.popup.stop, self.icon.stop):
             try:
                 stop_fn()
             except Exception:
@@ -404,6 +409,7 @@ class TrayApp:
         atexit.register(self._unmute_at_exit)
         self.engine.start()
         self.engine.submit(self.controller.startup())
+        self._power.start()
         threading.Thread(target=self._watch_taskbar_theme, name="taskbar-theme", daemon=True).start()
         threading.Thread(target=self._watch_updates, name="update-watch", daemon=True).start()
         self.icon.run()

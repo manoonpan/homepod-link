@@ -74,6 +74,7 @@ class Controller:
         self._drop_log_seconds = drop_log_seconds
         self._task: asyncio.Task | None = None
         self._player: Any = None
+        self._suspended_speaker_id: str | None = None
 
     # --- state -----------------------------------------------------------
 
@@ -210,7 +211,28 @@ class Controller:
             self._set(error=f"test tone failed: {failure}")
 
     async def shutdown(self) -> None:
+        self._suspended_speaker_id = None
         await self.disconnect()
+
+    async def suspend(self) -> None:
+        """Pause streaming cleanly before Windows sleeps so PC speakers are unmuted."""
+        if self.state.active_id is not None:
+            self._suspended_speaker_id = self.state.active_id
+        await self.disconnect()
+
+    async def resume(self, delay: float = 3.0) -> None:
+        """Reconnect to the speaker that was playing before Windows slept."""
+        wanted = self._suspended_speaker_id
+        self._suspended_speaker_id = None
+        if not wanted:
+            return
+        if delay > 0:
+            await asyncio.sleep(delay)
+        if self._task is not None:
+            return
+        await self.scan()
+        if self._task is None and self._speaker(wanted) is not None:
+            await self.connect(wanted)
 
     # --- session ---------------------------------------------------------
 
@@ -281,6 +303,9 @@ class Controller:
         while True:
             await asyncio.sleep(self._drop_log_seconds)
             dropped = pipe.dropped_bytes
+            if dropped < seen_bytes:  # pipe.flush_buffered() reset the startup backlog
+                seen_bytes = 0
+                total_ms = 0.0
             if dropped > seen_bytes:
                 lost_ms = pipe.bytes_to_ms(dropped - seen_bytes)
                 total_ms += lost_ms

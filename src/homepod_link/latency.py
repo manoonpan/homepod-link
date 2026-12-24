@@ -131,6 +131,10 @@ def _make_direct_pcm_source(pipe: PcmPipe, sample_rate: int, channels: int, samp
             if not self._header_skipped:
                 self._header_skipped = True
                 await loop.run_in_executor(None, _read_exact, self._pipe, 44)
+                # Drop stale audio queued while AirPlay was handshaking so live
+                # playback begins with ~0 ms backlog instead of a full pipe.
+                if not self._pipe.finished:
+                    self._pipe.flush_buffered()
             needed = nframes * self._channels * self._sample_size
             raw = await loop.run_in_executor(None, _read_exact, self._pipe, needed)
             if not raw:

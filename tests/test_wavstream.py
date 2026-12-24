@@ -98,6 +98,20 @@ def test_pipe_reports_drops_peak_backlog_and_limit_in_milliseconds():
     assert pipe.bytes_to_ms(pipe.peak_bytes) == 150
 
 
+def test_flush_buffered_discards_stale_pcm_and_resets_counters():
+    pipe = PcmPipe(samplerate=1000, channels=2, sample_bytes=2, max_seconds=0.1)
+    pipe.read(44)
+    pipe.write(bytes(600))  # overflows and queues 400 bytes
+    assert pipe.dropped_bytes > 0
+
+    pipe.flush_buffered()
+    pipe.write(b"\x01\x02\x03\x04")
+    pipe.finish()
+
+    assert (pipe.dropped_bytes, pipe.dropped_events) == (0, 0)
+    assert pipe.read(-1) == b"\x01\x02\x03\x04"
+
+
 def test_fill_silence_returns_zeros_at_real_time_pace_instead_of_blocking():
     pipe = PcmPipe(fill_silence=True)
     pipe.read(44)
